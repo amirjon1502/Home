@@ -32,12 +32,12 @@ jobs:
           cd "$PROJ_DIR"
           MAIN_KT="app/src/main/java/com/amirjon/smarthome/MainActivity.kt"
           if [ -f "$MAIN_KT" ]; then
-            python3 -c '
-from pathlib import Path
-p = Path("app/src/main/java/com/amirjon/smarthome/MainActivity.kt")
-txt = p.read_text(encoding="utf-8")
-p.write_text(txt.replace(r"\s", r"\\s"), encoding="utf-8")
-'
+            python3 - << 'PYEOF'
+          from pathlib import Path
+          p = Path("app/src/main/java/com/amirjon/smarthome/MainActivity.kt")
+          text = p.read_text(encoding="utf-8")
+          p.write_text(text.replace("\\s", "\\\\s"), encoding="utf-8")
+          PYEOF
           fi
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
