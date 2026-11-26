@@ -25,7 +25,7 @@ jobs:
         with:
           gradle-version: 8.9
 
-      - name: Fix escape and build APK
+      - name: Fix MainActivity and build APK
         run: |
           PROJ_DIR=$(dirname "$(find extracted -maxdepth 5 -name "settings.gradle.kts" | head -n 1)")
           echo "Project dir: $PROJ_DIR"
@@ -36,7 +36,12 @@ jobs:
           from pathlib import Path
           p = Path("app/src/main/java/com/amirjon/smarthome/MainActivity.kt")
           text = p.read_text(encoding="utf-8")
-          p.write_text(text.replace("\\s", "\\\\s"), encoding="utf-8")
+          text = text.replace("\\s", "\\\\s")
+          p.write_text(text, encoding="utf-8")
+          lines = text.splitlines()
+          print("--- MainActivity.kt lines 605 to end ---")
+          for idx in range(max(0, 604), len(lines)):
+              print(f"{idx+1}: {lines[idx]}")
           PYEOF
           fi
           if [ -f "./gradlew" ]; then
