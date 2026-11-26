@@ -60,7 +60,7 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/apk-out"
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/apk-out/app-debug.apk"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: SmartHome-apk
           path: apk-out/app-debug.apk
