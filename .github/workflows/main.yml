@@ -7,38 +7,41 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip project
-        run: unzip -q SmartHome-v5.zip
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android packages
+      - name: Extract uploaded zip
         run: |
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "platform-tools"
-          yes | sdkmanager --licenses || true
+          ls -la
+          ZIP_FILE=$(ls *.zip | head -n 1)
+          echo "Extracting $ZIP_FILE"
+          unzip -q "$ZIP_FILE" -d extracted
+          find extracted -maxdepth 4 -name "settings.gradle.kts" -o -name "settings.gradle"
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-java@v4
         with:
-          gradle-version: '8.9'
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
 
       - name: Build debug APK
-        working-directory: SmartHome
-        run: gradle assembleDebug --stacktrace
+        run: |
+          PROJ_DIR=$(dirname "$(find extracted -maxdepth 4 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1)")
+          echo "Building in $PROJ_DIR"
+          cd "$PROJ_DIR"
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          else
+            gradle assembleDebug --no-daemon --stacktrace
+          fi
+          mkdir -p "$GITHUB_WORKSPACE/apk-out"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/apk-out/app-debug.apk"
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: SmartHome-apk
-          path: SmartHome/app/build/outputs/apk/debug/app-debug.apk
+          path: apk-out/app-debug.apk
