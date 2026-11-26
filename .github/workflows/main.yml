@@ -12,11 +12,9 @@ jobs:
 
       - name: Extract zip
         run: |
-          ls -la
           ZIP_FILE=$(ls *.zip | head -n 1)
           echo "Extracting: $ZIP_FILE"
           unzip -q -o "$ZIP_FILE" -d extracted
-          find extracted -maxdepth 4 -name "settings.gradle.kts"
 
       - uses: actions/setup-java@v4
         with:
@@ -27,11 +25,20 @@ jobs:
         with:
           gradle-version: 8.9
 
-      - name: Build debug APK
+      - name: Fix escape and build APK
         run: |
-          PROJ_DIR=$(dirname "$(find extracted -maxdepth 4 -name "settings.gradle.kts" | head -n 1)")
-          echo "Building inside: $PROJ_DIR"
+          PROJ_DIR=$(dirname "$(find extracted -maxdepth 5 -name "settings.gradle.kts" | head -n 1)")
+          echo "Project dir: $PROJ_DIR"
           cd "$PROJ_DIR"
+          MAIN_KT="app/src/main/java/com/amirjon/smarthome/MainActivity.kt"
+          if [ -f "$MAIN_KT" ]; then
+            python3 -c '
+from pathlib import Path
+p = Path("app/src/main/java/com/amirjon/smarthome/MainActivity.kt")
+txt = p.read_text(encoding="utf-8")
+p.write_text(txt.replace(r"\s", r"\\s"), encoding="utf-8")
+'
+          fi
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
             ./gradlew assembleDebug --no-daemon --console=plain
